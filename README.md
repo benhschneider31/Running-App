@@ -19,7 +19,7 @@ Then open http://localhost:5500.
 - **Runs**: per-run splits, laps, route map, pace/HR/elevation/cadence charts, heart-rate zones, best efforts, training load (TRIMP), efficiency factor, aerobic decoupling, VDOT. Manual entry for runs without a file.
 - **Performance**: fitness/fatigue/form (CTL/ATL/TSB), acute:chronic ratio, VO2max estimate (VDOT), race predictions, training paces, personal records, VDOT and efficiency trends, intensity distribution.
 - **Mileage**: weekly/monthly/yearly totals, weekly goal, planned vs. actual.
-- **Training plan**: choose the number of weeks and the start date (or work back from a race), set a run for each day of the week, then edit any day, label phases, copy weeks, and track completion.
+- **Training plan**: choose the number of weeks and the start date (or work back from a race), set a run for each day of the week, then edit any day, label phases, copy weeks, and track completion. **Download plan** saves a plan anywhere you choose, as a plan file (re-import with **Import plan**) or a spreadsheet (.csv).
 - **Shoes**: mileage per pair, retirement limit and warnings, default shoe for new runs, bulk-assign past runs.
 - **Races**: upcoming races in date order, A/B priority with filters, season timeline, goal time and pace, predicted time, goal checklists, results.
 

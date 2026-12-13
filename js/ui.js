@@ -81,6 +81,29 @@
       App.refresh();
     },
 
+    /**
+     * Save text to a file the user picks (folder and name) in Chrome/Edge.
+     * Other browsers fall back to a normal download. Returns the saved file name,
+     * or null if the user cancelled.
+     */
+    async saveFile(suggestedName, text, { description = 'File', mime = 'application/json', ext = '.json', id = 'running-hq-save' } = {}) {
+      if ('showSaveFilePicker' in window) {
+        let handle;
+        try {
+          handle = await window.showSaveFilePicker({ id, suggestedName, startIn: 'documents', types: [{ description, accept: { [mime]: [ext] } }] });
+        } catch (e) {
+          if (e.name === 'AbortError') return null;
+          throw e;
+        }
+        const w = await handle.createWritable();
+        await w.write(text);
+        await w.close();
+        return handle.name;
+      }
+      ui.download(suggestedName, text, mime);
+      return suggestedName;
+    },
+
     download(filename, text, type = 'application/json') {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type }));

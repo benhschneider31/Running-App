@@ -197,6 +197,109 @@
     });
   }
 
+  /* ---------- download / import a single plan ---------- */
+  const slug = (s) => String(s || 'training-plan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'training-plan';
+
+  /** Plan file: everything needed to bring the plan back, including its target race. */
+  function planFile(p) {
+    return {
+      app: 'running-hq', kind: 'plan', version: 1, exportedAt: new Date().toISOString(),
+      plan: p,
+      race: App.state.races.find((r) => r.id === p.raceId) || null,
+    };
+  }
+
+  /** Spreadsheet: one row per day, readable in Excel / Google Sheets without the app. */
+  function planCsv(p) {
+    const cell = (v) => {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const unit = u.unit();
+    const rows = [['Week', 'Phase', 'Date', 'Day', 'Workout', `Distance (${unit})`, 'Details', 'Week notes']];
+    p.weeks.forEach((wk, wi) => wk.days.forEach((w, di) => {
+      const date = plan.dateOf(p, wi, di);
+      rows.push([
+        wi + 1, wk.label || '', u.iso(date), u.DOW_LONG[date.getDay()],
+        w ? (TYPES[w.type] || TYPES.easy).label : '',
+        w && w.distance ? u.round(u.dist(w.distance), 2) : '',
+        w ? w.desc || '' : '', di === 0 ? wk.notes || '' : '',
+      ]);
+    }));
+    const race = App.state.races.find((r) => r.id === p.raceId);
+    const head = [[`${p.name}`], [`${u.fmtDate(plan.dateOf(p, 0, 0), 'long')} to ${u.fmtDate(plan.endDate(p), 'long')}, ${p.weeks.length} weeks${race ? `, for ${race.name} on ${u.fmtDate(u.parseISO(race.date), 'long')}` : ''}`], []];
+    return '﻿' + [...head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  function downloadDialog(p) {
+    const base = `${slug(p.name)}-${u.iso(new Date())}`;
+    const canPick = 'showSaveFilePicker' in window;
+    App.ui.modal({
+      title: `Download “${p.name}”`,
+      body: `<p>${canPick ? 'Choose a format, then pick where on your computer to save it.' : 'Choose a format. Your browser saves it to your Downloads folder (or asks where, if you set it to).'}</p>
+        <div class="list mt-12">
+          <label class="list-item check"><input type="radio" name="format" value="json" checked>
+            <div class="li-main"><div class="li-title">Plan file (.json)</div><div class="li-sub">A complete copy, including its target race. Use <b>Import plan</b> to bring it back into Running HQ.</div></div></label>
+          <label class="list-item check"><input type="radio" name="format" value="csv">
+            <div class="li-main"><div class="li-title">Spreadsheet (.csv)</div><div class="li-sub">One row per day. Opens in Excel or Google Sheets, so you can read or print the plan without the app.</div></div></label>
+        </div>`,
+      submitLabel: canPick ? 'Choose location…' : 'Download',
+      onSubmit: async (fd) => {
+        const csv = fd.get('format') === 'csv';
+        const name = await App.ui.saveFile(
+          `${base}${csv ? '.csv' : '.json'}`,
+          csv ? planCsv(p) : JSON.stringify(planFile(p), null, 2),
+          csv ? { description: 'Spreadsheet', mime: 'text/csv', ext: '.csv', id: 'running-hq-plan' }
+              : { description: 'Running HQ training plan', mime: 'application/json', ext: '.json', id: 'running-hq-plan' },
+        );
+        if (name == null) return false; // cancelled: keep the dialog open
+        App.ui.toast(`Saved ${name}`);
+      },
+    });
+  }
+
+  /** Bring a downloaded plan file back. Returns the imported plan. */
+  async function importPlanData(data) {
+    if (!data || data.app !== 'running-hq' || data.kind !== 'plan' || !data.plan || !Array.isArray(data.plan.weeks)) {
+      throw new Error('That file isn’t a Running HQ plan. Choose a .json file made with “Download plan”.');
+    }
+    const incoming = JSON.parse(JSON.stringify(data.plan));
+    const same = App.state.plans.find((x) => x.id === incoming.id);
+    if (same && App.ui.confirm(`You already have the plan “${same.name}”. Replace it with the copy from the file?\n\nChoose Cancel to add the file as a separate copy instead.`)) {
+      App.state.plans[App.state.plans.indexOf(same)] = incoming;
+    } else {
+      if (same) { incoming.id = u.uid(); incoming.name = `${incoming.name} (copy)`; }
+      App.state.plans.push(incoming);
+    }
+    // re-link (or bring back) the target race
+    if (incoming.raceId && !App.state.races.some((r) => r.id === incoming.raceId)) {
+      if (data.race && data.race.id === incoming.raceId) {
+        App.state.races.push(data.race);
+        await App.store.save('races');
+      } else incoming.raceId = null;
+    }
+    App.state.settings.activePlanId = incoming.id;
+    await App.store.save('plans');
+    await App.store.save('settings');
+    return incoming;
+  }
+
+  async function importDialog() {
+    const [file] = await App.ui.pickFiles('.json,application/json', false);
+    if (!file) return;
+    try {
+      const p = await importPlanData(JSON.parse(await file.text()));
+      App.ui.toast(`Imported “${p.name}”`);
+      location.hash = '#/plan';
+      App.refresh();
+    } catch (e) {
+      App.ui.toast(e instanceof SyntaxError ? 'That file couldn’t be read as a plan.' : e.message);
+    }
+  }
+  plan.file = planFile;
+  plan.csv = planCsv;
+  plan.importData = importPlanData;
+
   /* ---------- view ---------- */
   App.views.plan = function (root, id) {
     if (id && App.state.plans.some((x) => x.id === id) && App.state.settings.activePlanId !== id) {
@@ -208,8 +311,9 @@
       root.innerHTML = `<div class="page-header"><div><h1>Training plan</h1></div></div>
         <div class="card empty"><h2>Build your training plan</h2>
           <p>Choose how many weeks, set the dates (or work back from a race), and pick a run for each day of the week.</p>
-          <div class="actions"><button class="btn primary" id="new-plan">Create a plan</button></div></div>`;
+          <div class="actions"><button class="btn primary" id="new-plan">Create a plan</button><button class="btn" id="import-plan">Import a downloaded plan</button></div></div>`;
       root.querySelector('#new-plan').onclick = () => planDialog();
+      root.querySelector('#import-plan').onclick = importDialog;
       return;
     }
 
@@ -285,6 +389,8 @@
         <div class="actions">
           ${App.state.plans.length > 1 ? `<select id="plan-pick">${App.state.plans.map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${u.esc(x.name)}</option>`).join('')}</select>` : ''}
           <button class="btn" id="edit-plan">Edit plan</button>
+          <button class="btn" id="download-plan">Download plan</button>
+          <button class="btn" id="import-plan">Import plan</button>
           <button class="btn danger" id="del-plan">Delete</button>
           <button class="btn primary" id="new-plan">New plan</button>
         </div>
@@ -318,8 +424,10 @@
 
     root.querySelector('#new-plan').onclick = () => planDialog();
     root.querySelector('#edit-plan').onclick = () => planDialog(p);
+    root.querySelector('#download-plan').onclick = () => downloadDialog(p);
+    root.querySelector('#import-plan').onclick = importDialog;
     root.querySelector('#del-plan').onclick = async () => {
-      if (!App.ui.confirm(`Delete the plan "${p.name}"? This can't be undone.`)) return;
+      if (!App.ui.confirm(`Delete the plan "${p.name}"? This can't be undone.\n\nTip: cancel and use "Download plan" first if you might want it back.`)) return;
       App.state.plans = App.state.plans.filter((x) => x.id !== p.id);
       App.state.settings.activePlanId = App.state.plans[0]?.id || null;
       await App.store.save('plans'); await App.store.save('settings');
