@@ -32,6 +32,7 @@
       console.error(e);
       root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted mt-8">${App.util.esc(e.message)}</p></div>`;
     }
+    if (App.backup) App.backup.updateBanner();
     window.scrollTo(0, scroll);
     lastPath = path;
   }
@@ -66,6 +67,7 @@
     }
     setupDrop();
     window.addEventListener('hashchange', render);
+    await App.backup.init();
     render();
   }
   start();

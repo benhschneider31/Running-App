@@ -25,7 +25,13 @@ Then open http://localhost:5500.
 
 ## Your data
 
-Data lives in the browser you use, per site address (`file://` and `http://localhost:5500` are separate). Use **Sync & settings → Download backup** regularly, and **Restore** to move to another browser or computer.
+Data lives in the browser you use, per site address (`file://` and `http://localhost:5500` are separate). **Sync & settings → Keep your data safe** has:
+
+- **Automatic backup file** (Chrome/Edge): pick a file once; it's rewritten after every change. It holds plans, races, shoes, settings and run summaries, but not per-second run data. After restoring from it, re-import your FIT files to bring back charts and splits (existing runs keep your names, shoes and notes).
+- **Protected storage**: the app asks the browser not to clear its data when disk space runs low.
+- **Download full backup / Restore**: everything, including per-second data, for moving to another browser or computer.
+
+COROS FIT files downloaded for you go in `coros-exports/`, which is git-ignored.
 
 ## Code layout
 

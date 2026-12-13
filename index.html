@@ -26,7 +26,10 @@
         <a href="#/settings" data-route="settings">Sync &amp; settings</a>
       </nav>
     </aside>
-    <main id="view" class="main" tabindex="-1"></main>
+    <main class="main">
+      <div id="banner" class="banner" role="status" hidden></div>
+      <div id="view" tabindex="-1"></div>
+    </main>
   </div>
 
   <dialog id="modal"></dialog>
@@ -40,6 +43,7 @@
   <script src="js/metrics.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/backup.js"></script>
   <script src="js/views/dashboard.js"></script>
   <script src="js/views/runs.js"></script>
   <script src="js/views/mileage.js"></script>

@@ -236,8 +236,8 @@
 
   /** Import a list of File-like objects ({name, arrayBuffer()}). Returns a summary. */
   async function importFiles(files, { quiet = false } = {}) {
-    const existing = new Set(App.state.activities.map((a) => dupKey(a.startTime)));
-    const res = { added: 0, dupes: 0, failed: [], skippedSport: 0 };
+    const existing = new Map(App.state.activities.map((a) => [dupKey(a.startTime), a]));
+    const res = { added: 0, dupes: 0, restored: 0, failed: [], skippedSport: 0 };
     for (const file of files) {
       let parts;
       try {
@@ -250,20 +250,34 @@
         try {
           const raw = parseBuffer(p.name, p.buffer);
           const key = dupKey(raw.startTime);
-          if (existing.has(key)) { res.dupes++; continue; }
+          const have = existing.get(key);
+          if (have && (have.hasStreams || !raw.streams || raw.streams.t.length < 2)) { res.dupes++; continue; }
           const { act, streams } = build(raw);
+          if (have) {
+            // Already logged (e.g. restored from an automatic backup) but missing its
+            // per-second data: attach it, keeping the user's name, shoe and notes.
+            if (!streams) { res.dupes++; continue; }
+            await App.store.putStreams(have.id, streams);
+            have.hasStreams = true;
+            have.hasGps = act.hasGps;
+            if (!have.laps || !have.laps.length) have.laps = act.laps;
+            for (const k of ['load', 'loadSrc', 'bestEfforts', 'ef', 'decoupling', 'vdot']) have[k] = act[k];
+            res.restored++;
+            continue;
+          }
           if (streams) await App.store.putStreams(act.id, streams);
           App.state.activities.push(act);
-          existing.add(key);
+          existing.set(key, act);
           res.added++;
         } catch (e) {
           res.failed.push(`${p.name}: ${e.message}`);
         }
       }
     }
-    if (res.added) await App.store.save('activities');
+    if (res.added || res.restored) await App.store.save('activities');
     if (!quiet) {
       const bits = [`Imported ${res.added} ${res.added === 1 ? 'activity' : 'activities'}`];
+      if (res.restored) bits.push(`restored details for ${res.restored}`);
       if (res.dupes) bits.push(`${res.dupes} already in your log`);
       if (res.failed.length) bits.push(`${res.failed.length} couldn't be read`);
       App.ui.toast(bits.join(' · '));

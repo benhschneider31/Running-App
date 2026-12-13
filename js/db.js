@@ -3,6 +3,7 @@
 (function (App) {
   const DB_NAME = 'running-hq';
   const COLLECTIONS = ['activities', 'shoes', 'plans', 'races', 'settings'];
+  const KEEP_ON_RESTORE = ['backupFile', 'lastBackup', 'backupNudgeDismissed', 'syncDir', 'syncSeen', 'lastSync'];
   let db;
 
   const DEFAULT_SETTINGS = {
@@ -55,6 +56,7 @@
     async save(key) {
       if (key === 'activities') sortActivities();
       await run('kv', 'readwrite', (s) => s.put(App.state[key], key));
+      if (App.backup) App.backup.schedule();
     },
     getKV: (key) => run('kv', 'readonly', (s) => s.get(key)),
     setKV: (key, value) => run('kv', 'readwrite', (s) => s.put(value, key)),
@@ -72,12 +74,21 @@
     },
     async importAll(data) {
       if (!data || data.app !== 'running-hq') throw new Error('This is not a Running HQ backup file.');
+      // keep this browser's backup-file and sync-folder setup across a restore
+      const keep = {};
+      for (const k of KEEP_ON_RESTORE) keep[k] = await App.store.getKV(k);
       await App.store.clearAll();
+      for (const [k, v] of Object.entries(keep)) if (v != null) await App.store.setKV(k, v);
+      const streams = data.streams || {};
+      for (const [id, s] of Object.entries(streams)) await App.store.putStreams(id, s);
       for (const key of COLLECTIONS) {
         if (data[key] != null) App.state[key] = key === 'settings' ? { ...DEFAULT_SETTINGS, ...data[key] } : data[key];
-        await App.store.save(key);
       }
-      for (const [id, s] of Object.entries(data.streams || {})) await App.store.putStreams(id, s);
+      // automatic backups leave out per-second data; re-importing the FIT files restores it
+      let missing = 0;
+      App.state.activities.forEach((a) => { if (a.hasStreams && !streams[a.id]) { a.hasStreams = false; missing++; } });
+      if (missing) await App.store.setKV('syncSeen', []); // let folder sync offer those files again
+      for (const key of COLLECTIONS) await App.store.save(key);
     },
     async clearAll() {
       await run('kv', 'readwrite', (s) => s.clear());

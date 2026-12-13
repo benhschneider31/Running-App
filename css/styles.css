@@ -80,7 +80,13 @@ p { margin: 0; }
 #nav a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--muted); font-weight: 520; }
 #nav a:hover { background: var(--panel-2); color: var(--text); }
 #nav a.active { background: var(--accent-soft); color: var(--accent); }
-.main { flex: 1; min-width: 0; padding: 28px 32px 60px; max-width: 1280px; outline: none; }
+.main { flex: 1; min-width: 0; padding: 28px 32px 60px; max-width: 1280px; }
+#view { outline: none; }
+.banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--warn-soft); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px; font-size: 13.5px; }
+.banner > span { flex: 1; min-width: 220px; }
+.banner[hidden] { display: none; }
+.safe-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.safe-box h3 { display: flex; align-items: center; gap: 8px; }
 
 @media (max-width: 860px) {
   .app { flex-direction: column; }

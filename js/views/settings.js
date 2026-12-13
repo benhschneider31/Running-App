@@ -10,6 +10,9 @@
     const dir = canFolder ? await App.store.getKV('syncDir') : null;
     const lastSync = await App.store.getKV('lastSync');
     const counts = { runs: u.runs().length, all: App.state.activities.length };
+    const bk = App.backup.status;
+    let persisted = null;
+    if (App.backup.canPersist()) { try { persisted = await navigator.storage.persisted(); } catch { persisted = false; } }
 
     root.innerHTML = `
       <div class="page-header"><div><h1>Sync &amp; settings</h1><div class="sub">${counts.runs} runs${counts.all > counts.runs ? ` (+${counts.all - counts.runs} other activities)` : ''} stored in this browser</div></div></div>
@@ -55,16 +58,63 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><h2>Your data</h2></div>
-        <p>Everything is saved in this browser on this computer, not in the cloud. Download a backup now and then, and use it to move your log to another browser or computer.</p>
-        <div class="row mt-12">
-          <button class="btn" id="export">Download backup</button>
+      <div class="card" id="safety">
+        <div class="card-header"><h2>Keep your data safe</h2></div>
+        <p>Running HQ saves to this browser every time you change something. These two layers keep your plans and runs from being lost:</p>
+        <div class="grid cols-2 mt-12">
+          <div class="safe-box">
+            <h3>Automatic backup file ${backupPill()}</h3>
+            ${backupBody()}
+          </div>
+          <div class="safe-box">
+            <h3>Protected storage ${persisted === true ? '<span class="pill good">On</span>' : persisted === false ? '<span class="pill warn">Not granted yet</span>' : '<span class="pill muted">Not available</span>'}</h3>
+            ${persisted === true
+              ? `<p class="small">Your browser won't clear Running HQ's data on its own, even when your disk is low on space.</p>`
+              : persisted === false
+                ? `<p class="small">Your browser decides this itself. Chrome and Edge usually allow it once you bookmark the page or use it regularly. The backup file protects you either way.</p>
+                   <div class="row"><button class="btn small" id="persist">Ask again</button></div>`
+                : `<p class="small">This browser doesn't support it. Use the backup file or download backups instead.</p>`}
+            <p class="hint">Clearing your browser's site data still erases Running HQ. That's what the backup file is for.</p>
+          </div>
+        </div>
+        <h3 class="mt-16">Manual backup</h3>
+        <p class="hint" style="margin:2px 0 10px">A full backup also includes the per-second data behind each run's charts and splits. Use it to move Running HQ to another browser or computer.</p>
+        <div class="row">
+          <button class="btn" id="export">Download full backup</button>
           <button class="btn" id="restore">Restore from backup</button>
           <span class="spacer"></span>
           <button class="btn danger" id="wipe">Delete all data</button>
         </div>
       </div>`;
+
+    function backupPill() {
+      if (!App.backup.canAuto()) return '<span class="pill muted">Not available</span>';
+      return { ok: '<span class="pill good">On</span>', paused: '<span class="pill warn">Paused</span>', error: '<span class="pill bad">Failed</span>', off: '<span class="pill muted">Off</span>' }[bk.state];
+    }
+    function backupBody() {
+      if (!App.backup.canAuto()) {
+        return `<p class="small">Needs Chrome or Edge. In this browser, use <b>Download full backup</b> below now and then.</p>`;
+      }
+      const last = bk.lastBackup ? `${u.fmtDate(bk.lastBackup, 'medium')} at ${u.fmtDate(bk.lastBackup, 'time')}` : 'not yet';
+      if (bk.state === 'off') {
+        return `<p class="small">Pick a file once, for example in OneDrive or your Running folder. Running HQ then rewrites it every time you change something, so your plans always exist as a real file too.</p>
+          <div class="row"><button class="btn small primary" id="bk-choose">Choose backup file</button></div>
+          <p class="hint">Includes plans, races, shoes, settings and every run's summary. Per-second run data is left out to keep it small; re-import your FIT files to bring the charts back.</p>`;
+      }
+      const fileLine = `<p class="small">Saving to <b>${u.esc(App.backup.fileName)}</b> · last backup ${last}</p>`;
+      if (bk.state === 'ok') {
+        return `${fileLine}<div class="row"><button class="btn small" id="bk-now">Back up now</button><button class="btn small ghost" id="bk-choose">Change file</button><button class="btn small ghost danger" id="bk-off">Turn off</button></div>`;
+      }
+      return `${fileLine}<p class="small">${bk.state === 'paused' ? 'Paused: your browser asks for your OK again after it restarts. In Chrome, choose “Allow on every visit” so it stays on.' : `The last backup failed${bk.error ? `: ${u.esc(bk.error)}` : ''}.`}</p>
+        <div class="row"><button class="btn small primary" id="bk-resume">Resume backups</button><button class="btn small ghost" id="bk-choose">Change file</button><button class="btn small ghost danger" id="bk-off">Turn off</button></div>`;
+    }
+
+    const on = (id, fn) => { const el = root.querySelector(id); if (el) el.onclick = async () => { try { await fn(el); } catch (e) { if (e.name !== 'AbortError') App.ui.toast(e.message); } App.refresh(); }; };
+    on('#bk-choose', () => App.backup.choose());
+    on('#bk-now', async () => { if (await App.backup.write()) App.ui.toast('Backed up'); else if (App.backup.status.state === 'ok') App.ui.toast('Nothing to back up yet'); });
+    on('#bk-resume', () => App.backup.resume());
+    on('#bk-off', async () => { if (App.ui.confirm('Stop automatic backups? Your existing backup file is kept.')) await App.backup.turnOff(); });
+    on('#persist', async () => { App.ui.toast((await App.backup.requestPersist()) ? 'Storage is now protected' : 'Your browser hasn’t granted it yet'); });
 
     const importAndRefresh = async (files) => { if (files.length) { await App.importers.importFiles(files); App.refresh(); } };
     root.querySelector('#pick').onclick = async () => importAndRefresh(await App.ui.pickFiles(App.importers.ACCEPT));
@@ -112,14 +162,16 @@
       if (!file) return;
       if (!App.ui.confirm('Restoring replaces everything currently in Running HQ with the backup. Continue?')) return;
       try {
-        await App.store.importAll(JSON.parse(await file.text()));
-        App.ui.toast('Backup restored');
+        const data = JSON.parse(await file.text());
+        await App.store.importAll(data);
+        App.ui.toast(data.streamsIncluded === false ? 'Backup restored. Re-import your FIT files to bring back run charts and splits.' : 'Backup restored');
         App.refresh();
       } catch (e) { App.ui.toast(e.message); }
     };
     root.querySelector('#wipe').onclick = async () => {
-      if (!App.ui.confirm('Delete ALL runs, plans, races, shoes and settings from this browser? This cannot be undone. Download a backup first if you might want them.')) return;
+      if (!App.ui.confirm('Delete ALL runs, plans, races, shoes and settings from this browser? This cannot be undone. Your automatic backup file (if you set one up) is kept but no longer updated.')) return;
       await App.store.clearAll();
+      await App.backup.load();
       App.ui.toast('All data deleted');
       App.refresh();
     };
