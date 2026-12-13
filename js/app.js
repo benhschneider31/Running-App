@@ -1,0 +1,72 @@
+/* App shell: routing, navigation, global drag-and-drop import. */
+(function (App) {
+  const routes = [
+    [/^\/?$/, 'dashboard', 'dashboard'],
+    [/^\/runs$/, 'runs', 'runs'],
+    [/^\/runs\/([\w-]+)$/, 'run', 'runs'],
+    [/^\/mileage$/, 'mileage', 'mileage'],
+    [/^\/performance$/, 'performance', 'performance'],
+    [/^\/plan$/, 'plan', 'plan'],
+    [/^\/plan\/([\w-]+)$/, 'plan', 'plan'],
+    [/^\/races$/, 'races', 'races'],
+    [/^\/shoes$/, 'shoes', 'shoes'],
+    [/^\/shoes\/([\w-]+)$/, 'shoe', 'shoes'],
+    [/^\/settings$/, 'settings', 'settings'],
+  ];
+  let lastPath = null;
+
+  async function render() {
+    const path = location.hash.replace(/^#/, '') || '/';
+    if (!path.startsWith('/')) return; // in-page anchors
+    let view = 'dashboard', nav = 'dashboard', params = [];
+    for (const [re, v, n] of routes) {
+      const m = path.match(re);
+      if (m) { view = v; nav = n; params = m.slice(1); break; }
+    }
+    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === nav));
+    const root = document.getElementById('view');
+    const scroll = path === lastPath ? window.scrollY : 0;
+    try {
+      await App.views[view](root, ...params);
+    } catch (e) {
+      console.error(e);
+      root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted mt-8">${App.util.esc(e.message)}</p></div>`;
+    }
+    window.scrollTo(0, scroll);
+    lastPath = path;
+  }
+  App.refresh = render;
+
+  /* drag & drop import anywhere on the page */
+  function setupDrop() {
+    const zone = document.getElementById('dropzone');
+    let depth = 0;
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth++; zone.classList.add('show'); });
+    window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) zone.classList.remove('show'); });
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0; zone.classList.remove('show');
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+      App.ui.toast(`Importing ${files.length} file${files.length > 1 ? 's' : ''}…`);
+      await App.importers.importFiles(files);
+      render();
+    });
+  }
+
+  async function start() {
+    try {
+      await App.store.init();
+    } catch (e) {
+      document.getElementById('view').innerHTML = `<div class="card"><h2>Couldn't open local storage</h2><p class="muted mt-8">${App.util.esc(e.message)}. Private/incognito windows may block it.</p></div>`;
+      return;
+    }
+    setupDrop();
+    window.addEventListener('hashchange', render);
+    render();
+  }
+  start();
+})(window.App);
