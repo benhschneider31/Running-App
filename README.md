@@ -15,7 +15,7 @@ Then open http://localhost:5500.
 
 ## Features
 
-- **COROS sync**: import `.fit` files (also `.tcx`, `.gpx`, or a `.zip` of any of them) by button or drag-and-drop. Duplicates are skipped. In Chrome/Edge, pick your exports folder once and press **Sync** to pull in new files.
+- **COROS sync**: **Import runs** takes a whole folder (e.g. `coros-exports/`) or any number of files: `.fit`, `.tcx`, `.gpx`, or a `.zip` of them. You can also drag files or a folder onto the page. Duplicates are skipped. In Chrome/Edge, pick your exports folder once and press **Sync** to pull in new files.
 - **Runs**: per-run splits, laps, route map, pace/HR/elevation/cadence charts, heart-rate zones, best efforts, training load (TRIMP), efficiency factor, aerobic decoupling, VDOT. Manual entry for runs without a file.
 - **Performance**: fitness/fatigue/form (CTL/ATL/TSB), acute:chronic ratio, VO2max estimate (VDOT), race predictions, training paces, personal records, VDOT and efficiency trends, intensity distribution.
 - **Mileage**: weekly/monthly/yearly totals, weekly goal, planned vs. actual.

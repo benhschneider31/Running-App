@@ -73,12 +73,54 @@
       });
     },
 
-    async importDialog() {
-      const files = await ui.pickFiles(App.importers.ACCEPT);
-      if (!files.length) return;
-      ui.toast(`Importing ${files.length} file${files.length > 1 ? 's' : ''}…`);
-      await App.importers.importFiles(files);
+    /** Pick a whole folder (and its subfolders). Works in Chrome, Edge, Firefox and Safari. */
+    pickFolder() {
+      return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.webkitdirectory = true;
+        input.multiple = true;
+        input.addEventListener('change', () => resolve(Array.from(input.files || [])));
+        input.click();
+      });
+    },
+
+    /** Import files with progress messages, then refresh the page. */
+    async importBatch(files) {
+      const usable = files.filter((f) => App.importers.isImportable(f.name));
+      if (!usable.length) {
+        if (files.length) ui.toast('No .fit, .tcx, .gpx or .zip files found there');
+        return;
+      }
+      ui.toast(`Importing ${usable.length} file${usable.length > 1 ? 's' : ''}…`);
+      await App.importers.importFiles(usable, {
+        onProgress: (done, total) => ui.toast(`Importing… ${done} of ${total} files`),
+      });
       App.refresh();
+    },
+
+    /** "Import runs" chooser: a whole folder, or one or more files. */
+    importDialog() {
+      ui.modal({
+        title: 'Import runs',
+        body: `<div class="list">
+            <div class="list-item"><div class="li-main"><div class="li-title">A whole folder</div>
+              <div class="li-sub">Imports every .fit, .tcx, .gpx and .zip file in a folder and its subfolders, like your <b>coros-exports</b> folder.</div></div>
+              <button type="button" class="btn primary" data-pick="folder">Choose folder…</button></div>
+            <div class="list-item"><div class="li-main"><div class="li-title">Files</div>
+              <div class="li-sub">One or more files. In the file window, press <span class="kbd">Ctrl</span>+<span class="kbd">A</span> to select them all, or hold <span class="kbd">Ctrl</span> and click.</div></div>
+              <button type="button" class="btn" data-pick="files">Choose files…</button></div>
+          </div>
+          <p class="hint mt-12">You can also drag files, a .zip, or a whole folder anywhere onto Running HQ. Runs already in your log are skipped.</p>`,
+        onOpen(form) {
+          form.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
+            const pick = b.dataset.pick === 'folder' ? ui.pickFolder() : ui.pickFiles(App.importers.ACCEPT);
+            document.getElementById('modal').close();
+            const files = await pick;
+            if (files.length) await ui.importBatch(files);
+          }));
+        },
+      });
     },
 
     /**

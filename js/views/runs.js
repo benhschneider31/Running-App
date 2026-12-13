@@ -82,12 +82,12 @@
         <div><h1>Runs</h1><div class="sub">${filtered.length} activities · ${u.fmtDist(tot.distance, 0)} · ${u.fmtHours(tot.duration)}</div></div>
         <div class="actions">
           <button class="btn" id="manual">Add manually</button>
-          <button class="btn primary" id="import">Import COROS files</button>
+          <button class="btn primary" id="import">Import runs</button>
         </div>
       </div>
       ${!all.length ? `<div class="card"><div class="drop-area" id="drop-area">
           <h2 style="color:var(--text)">Bring in your COROS runs</h2>
-          <p class="mt-8">Drag <strong>.fit</strong> files (or a <strong>.zip</strong> of them) anywhere on this page, or use <strong>Import COROS files</strong>.<br>GPX and TCX files from other apps work too.</p>
+          <p class="mt-8">Use <strong>Import runs</strong> to bring in a whole folder of <strong>.fit</strong> files (like your <strong>coros-exports</strong> folder) or pick files, or drag files or a folder anywhere on this page.<br>GPX, TCX and .zip files work too.</p>
           <p class="mt-8"><a href="#/settings">How to export from COROS →</a></p>
         </div></div>` : `
       <div class="card">

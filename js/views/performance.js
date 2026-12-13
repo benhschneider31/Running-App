@@ -10,7 +10,7 @@
     if (!runs.length) {
       root.innerHTML = `<div class="page-header"><div><h1>Performance</h1></div></div>
         <div class="card empty"><h2>No runs yet</h2><p>Import your COROS runs to see fitness, VO2max, race predictions and records.</p>
-        <div class="actions"><button class="btn primary" id="imp">Import COROS files</button></div></div>`;
+        <div class="actions"><button class="btn primary" id="imp">Import runs</button></div></div>`;
       root.querySelector('#imp').onclick = () => App.ui.importDialog();
       return;
     }

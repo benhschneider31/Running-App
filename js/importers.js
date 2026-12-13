@@ -235,10 +235,14 @@
   const dupKey = (iso) => Math.round(Date.parse(iso) / 60000);
 
   /** Import a list of File-like objects ({name, arrayBuffer()}). Returns a summary. */
-  async function importFiles(files, { quiet = false } = {}) {
+  async function importFiles(files, { quiet = false, onProgress = null } = {}) {
     const existing = new Map(App.state.activities.map((a) => [dupKey(a.startTime), a]));
-    const res = { added: 0, dupes: 0, restored: 0, failed: [], skippedSport: 0 };
+    const res = { added: 0, dupes: 0, restored: 0, failed: [], skippedSport: 0, ignored: 0 };
+    let done = 0;
     for (const file of files) {
+      if (onProgress && done > 0 && done % 10 === 0) onProgress(done, files.length);
+      done++;
+      if (!EXT.test(file.name)) { res.ignored++; continue; } // e.g. other files in a chosen folder
       let parts;
       try {
         parts = await expand(file.name, await file.arrayBuffer());
@@ -323,5 +327,42 @@
     return res;
   }
 
-  App.importers = { importFiles, build, parseBuffer, expand, haversine, canSyncFolder, chooseSyncFolder, syncFolder, ACCEPT: '.fit,.gpx,.tcx,.zip,.gz' };
+  /* ---------- drag & drop of files and folders ---------- */
+  /**
+   * Turn a drop event's items into a flat list of Files, reading into dropped
+   * folders. Must be called synchronously inside the drop handler (the browser
+   * clears the dropped items once the event returns); it returns a promise.
+   */
+  function droppedFiles(dataTransfer) {
+    const entries = Array.from(dataTransfer.items || [])
+      .map((it) => (it.kind === 'file' && it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+      .filter(Boolean);
+    const plain = Array.from(dataTransfer.files || []);
+    if (!entries.some((en) => en.isDirectory)) return Promise.resolve(plain);
+    const fileOf = (en) => new Promise((res, rej) => en.file(res, rej));
+    const readAll = async (dirEntry) => {
+      const reader = dirEntry.createReader();
+      const all = [];
+      for (;;) { // readEntries returns results in batches
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) return all;
+        all.push(...batch);
+      }
+    };
+    const walkEntries = async (list, depth) => {
+      const out = [];
+      for (const en of list) {
+        if (en.isFile && EXT.test(en.name)) out.push(await fileOf(en));
+        else if (en.isDirectory && depth < 4) out.push(...(await walkEntries(await readAll(en), depth + 1)));
+      }
+      return out;
+    };
+    return walkEntries(entries, 0);
+  }
+
+  App.importers = {
+    importFiles, build, parseBuffer, expand, haversine, canSyncFolder, chooseSyncFolder, syncFolder, droppedFiles,
+    isImportable: (name) => EXT.test(name),
+    ACCEPT: '.fit,.gpx,.tcx,.zip,.gz',
+  };
 })(window.App);

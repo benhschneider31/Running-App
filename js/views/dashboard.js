@@ -79,7 +79,7 @@
         <div><h1>${hello}</h1><div class="sub">${u.fmtDate(today, 'long')}${todayW ? ` · Today: ${App.ui.typeTag(todayW.workout.type)} ${todayW.workout.distance ? u.fmtDist(todayW.workout.distance) : ''}` : ''}</div></div>
         <div class="actions">
           <button class="btn" id="manual">Add run</button>
-          <button class="btn primary" id="sync">${App.importers.canSyncFolder() ? 'Sync COROS' : 'Import COROS files'}</button>
+          <button class="btn primary" id="sync">Import runs</button>
         </div>
       </div>
 
@@ -122,9 +122,6 @@
     root.querySelector('#sync').onclick = async () => {
       if (App.importers.canSyncFolder() && (await App.store.getKV('syncDir'))) {
         try { await App.importers.syncFolder(); App.refresh(); } catch (e) { App.ui.toast(e.message); }
-      } else if (App.importers.canSyncFolder()) {
-        location.hash = '#/settings';
-        App.ui.toast('Choose your COROS export folder to turn on one-click sync');
       } else {
         App.ui.importDialog();
       }

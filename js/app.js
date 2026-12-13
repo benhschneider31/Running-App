@@ -50,11 +50,13 @@
       if (!hasFiles(e)) return;
       e.preventDefault();
       depth = 0; zone.classList.remove('show');
-      const files = Array.from(e.dataTransfer.files || []);
-      if (!files.length) return;
-      App.ui.toast(`Importing ${files.length} file${files.length > 1 ? 's' : ''}…`);
-      await App.importers.importFiles(files);
-      render();
+      const pending = App.importers.droppedFiles(e.dataTransfer); // read folders before the event ends
+      try {
+        await App.ui.importBatch(await pending);
+      } catch (err) {
+        console.error(err);
+        App.ui.toast("Couldn't read what was dropped. Try Import runs → Choose folder.");
+      }
     });
   }
 

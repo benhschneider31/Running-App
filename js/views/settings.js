@@ -29,7 +29,7 @@
               ${dir ? `<button class="btn primary" id="sync">Sync now</button><span class="muted small">Folder: <b>${u.esc(dir.name)}</b>${lastSync ? ` · last sync ${u.fmtDate(lastSync, 'short')} ${u.fmtDate(lastSync, 'time')}` : ''}</span>` : ''}
             </div>` : `<p class="hint mt-8">Folder sync needs Chrome or Edge. In this browser, use the import button or drag files onto the page.</p>`}
           <h3 class="mt-16">Import files</h3>
-          <div class="drop-area mt-8" id="drop"><strong>Drop files here</strong> or <button class="link-btn" id="pick">choose files</button><div class="hint">.fit, .tcx, .gpx, .zip</div></div>
+          <div class="drop-area mt-8" id="drop"><strong>Drop files or a folder here</strong>, or <button class="link-btn" id="pick-folder">choose a folder</button> or <button class="link-btn" id="pick">choose files</button><div class="hint">.fit, .tcx, .gpx, .zip · runs already in your log are skipped</div></div>
           <div class="callout mt-16"><b>Getting files out of COROS</b>
             <ol>
               <li>On a computer, sign in to the <b>COROS Training Hub</b> website and open <b>Activities</b>.</li>
@@ -116,8 +116,8 @@
     on('#bk-off', async () => { if (App.ui.confirm('Stop automatic backups? Your existing backup file is kept.')) await App.backup.turnOff(); });
     on('#persist', async () => { App.ui.toast((await App.backup.requestPersist()) ? 'Storage is now protected' : 'Your browser hasn’t granted it yet'); });
 
-    const importAndRefresh = async (files) => { if (files.length) { await App.importers.importFiles(files); App.refresh(); } };
-    root.querySelector('#pick').onclick = async () => importAndRefresh(await App.ui.pickFiles(App.importers.ACCEPT));
+    root.querySelector('#pick').onclick = async () => App.ui.importBatch(await App.ui.pickFiles(App.importers.ACCEPT));
+    root.querySelector('#pick-folder').onclick = async () => App.ui.importBatch(await App.ui.pickFolder());
     const choose = root.querySelector('#choose');
     if (choose) choose.onclick = async () => {
       try {
