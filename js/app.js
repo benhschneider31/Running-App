@@ -2,6 +2,8 @@
 (function (App) {
   const routes = [
     [/^\/?$/, 'dashboard', 'dashboard'],
+    [/^\/week$/, 'week', 'week'],
+    [/^\/week\/(\d{4}-\d{2}-\d{2})$/, 'week', 'week'],
     [/^\/runs$/, 'runs', 'runs'],
     [/^\/runs\/([\w-]+)$/, 'run', 'runs'],
     [/^\/mileage$/, 'mileage', 'mileage'],

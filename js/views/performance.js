@@ -70,7 +70,7 @@
           { name: 'Fitness', values: fit.map((f) => f.ctl), color: 'var(--blue)', width: 2.4, area: true },
           { name: 'Fatigue', values: fit.map((f) => f.atl), color: 'var(--purple)', width: 1.4 },
           { name: 'Form', values: fit.map((f) => f.tsb), color: 'var(--warn)', width: 1.6, dash: '4 3' },
-        ], { height: 260, zeroLine: true, fmtX: (i) => (fit[Math.round(i)] ? u.fmtDate(u.parseISO(fit[Math.round(i)].date), 'short') : ''), fmtY: (v) => Math.round(v), tip: fitTip })}
+        ], { height: 260, zeroLine: true, niceY: true, fmtX: (i) => (fit[Math.round(i)] ? u.fmtDate(u.parseISO(fit[Math.round(i)].date), 'short') : ''), fmtY: (v) => Math.round(v), tip: fitTip })}
         ${App.charts.legend([['Fitness (CTL)', 'var(--blue)'], ['Fatigue (ATL)', 'var(--purple)'], ['Form (TSB)', 'var(--warn)']])}
       </div>
 

@@ -40,6 +40,24 @@
       const t = TYPES[w.type] || TYPES.easy;
       return `${t.label}${w.distance ? ' · ' + u.fmtDist(w.distance) : ''}`;
     },
+    /** "06:30" -> "6:30 AM" (in the browser's own time format). */
+    fmtTime(hhmm) {
+      const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || '');
+      return m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    },
+    /** Locations used before in any plan, most used first (for autocomplete). */
+    knownLocations() {
+      const n = new Map();
+      for (const p of App.state.plans) for (const wk of p.weeks) for (const w of wk.days) {
+        const loc = w && (w.location || '').trim();
+        if (loc) n.set(loc, (n.get(loc) || 0) + 1);
+      }
+      return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([loc]) => loc);
+    },
+    /** "6:30 AM · Rock Creek Park" for a planned workout, or ''. */
+    whenWhere(w) {
+      return w ? [plan.fmtTime(w.time), (w.location || '').trim()].filter(Boolean).join(' · ') : '';
+    },
   };
   App.plan = plan;
 
@@ -156,22 +174,31 @@
   }
 
   /* ---------- edit one day ---------- */
-  function dayDialog(p, week, day) {
+  function dayDialog(p, week, day, { focus } = {}) {
     const w = p.weeks[week].days[day] || { type: 'easy', distance: null, desc: '' };
     const date = plan.dateOf(p, week, day);
     const dow = u.DOW_LONG[date.getDay()];
+    const places = plan.knownLocations();
     App.ui.modal({
       title: `${u.fmtDate(date, 'long')} · Week ${week + 1}`,
       body: `<div class="form-grid">
         ${App.ui.field('Workout', typeSelect('type', w.type))}
         ${App.ui.field(`Distance (${u.unit()})`, `<input name="distance" type="number" min="0" step="0.1" value="${u.distInput(w.distance, 2)}">`)}
+        ${App.ui.field('Time', `<input name="time" type="time" value="${u.esc(w.time || '')}">`)}
+        ${App.ui.field('Location', `<input name="location" list="known-places" maxlength="120" value="${u.esc(w.location || '')}" placeholder="e.g. Rock Creek Park, track, treadmill"><datalist id="known-places">${places.map((x) => `<option value="${u.esc(x)}">`).join('')}</datalist>`)}
         ${App.ui.field('Details', `<textarea name="desc" placeholder="e.g. 6 × 800 m at 5K pace, 400 m jog recovery">${u.esc(w.desc)}</textarea>`, 'full')}
         <label class="check full"><input type="checkbox" name="all"> Apply to every ${dow} in this plan</label>
       </div>`,
       extra: [{ label: 'Clear day', cls: 'danger', onClick: async () => { p.weeks[week].days[day] = null; await App.store.save('plans'); App.refresh(); } }],
+      onOpen(form) {
+        if (focus && form[focus]) setTimeout(() => form[focus].focus(), 30);
+      },
       onSubmit: async (fd) => {
         const type = String(fd.get('type'));
-        const nw = { type, distance: type === 'rest' ? null : u.toMeters(fd.get('distance')), desc: String(fd.get('desc') || '').trim() };
+        const nw = {
+          type, distance: type === 'rest' ? null : u.toMeters(fd.get('distance')), desc: String(fd.get('desc') || '').trim(),
+          time: String(fd.get('time') || ''), location: String(fd.get('location') || '').trim(),
+        };
         if (fd.get('all')) p.weeks.forEach((wk) => { wk.days[day] = { ...nw }; });
         else p.weeks[week].days[day] = nw;
         await App.store.save('plans');
@@ -216,13 +243,14 @@
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const unit = u.unit();
-    const rows = [['Week', 'Phase', 'Date', 'Day', 'Workout', `Distance (${unit})`, 'Details', 'Week notes']];
+    const rows = [['Week', 'Phase', 'Date', 'Day', 'Workout', `Distance (${unit})`, 'Time', 'Location', 'Details', 'Week notes']];
     p.weeks.forEach((wk, wi) => wk.days.forEach((w, di) => {
       const date = plan.dateOf(p, wi, di);
       rows.push([
         wi + 1, wk.label || '', u.iso(date), u.DOW_LONG[date.getDay()],
         w ? (TYPES[w.type] || TYPES.easy).label : '',
         w && w.distance ? u.round(u.dist(w.distance), 2) : '',
+        w ? plan.fmtTime(w.time) : '', w ? w.location || '' : '',
         w ? w.desc || '' : '', di === 0 ? wk.notes || '' : '',
       ]);
     }));
@@ -299,6 +327,7 @@
   plan.file = planFile;
   plan.csv = planCsv;
   plan.importData = importPlanData;
+  plan.editDay = dayDialog;
 
   /* ---------- view ---------- */
   App.views.plan = function (root, id) {
@@ -348,11 +377,12 @@
         else if (isPast && runDay) cls = actual ? 'done' : 'missed';
         else if (isPast && actual) cls = 'done';
         if (isPast) cls += ' past';
-        return `<td><button class="plan-cell ${cls}" data-week="${wi}" data-day="${di}" title="${u.esc(w ? plan.describe(w) + (w.desc ? ' — ' + w.desc : '') : 'Add a workout')}">
+        return `<td><button class="plan-cell ${cls}" data-week="${wi}" data-day="${di}" title="${u.esc(w ? plan.describe(w) + (w.desc ? ' — ' + w.desc : '') + (plan.whenWhere(w) ? ' — ' + plan.whenWhere(w) : '') : 'Add a workout')}">
           <span class="pc-date"><span>${date.getDate() === 1 || di === 0 ? u.fmtDate(date, 'short') : date.getDate()}</span>${actual ? `<span class="up">✓ ${u.fmtDist(actual)}</span>` : ''}</span>
           ${w ? App.ui.typeTag(w.type) : '<span class="muted small">+ Add</span>'}
           ${w && w.distance ? `<span class="pc-dist">${u.fmtDist(w.distance)}</span>` : ''}
           ${w && w.desc ? `<span class="pc-desc">${u.esc(w.desc)}</span>` : ''}
+          ${plan.whenWhere(w) ? `<span class="pc-when">${u.esc(plan.whenWhere(w))}</span>` : ''}
         </button></td>`;
       }).join('');
       plannedTotal += wPlan;

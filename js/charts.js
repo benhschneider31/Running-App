@@ -54,17 +54,25 @@
     if (!all.length || xs.length < 2) return `<div class="chart muted small">Not enough data to chart.</div>`;
     let lo = opts.yMin ?? Math.min(...all), hi = opts.yMax ?? Math.max(...all);
     if (hi === lo) { hi += 1; lo -= 1; }
-    const padY = (hi - lo) * 0.08;
-    if (opts.yMin == null) lo -= padY;
-    if (opts.yMax == null) hi += padY;
+    let lines = 4; // gridline intervals
+    if (opts.niceY) { // gridlines on round numbers, as many as the range needs
+      const step = niceMax((hi - lo) / 5);
+      lo = Math.floor(lo / step) * step;
+      hi = Math.max(lo + step, Math.ceil(hi / step) * step);
+      lines = Math.round((hi - lo) / step);
+    } else {
+      const padY = (hi - lo) * 0.08;
+      if (opts.yMin == null) lo -= padY;
+      if (opts.yMax == null) hi += padY;
+    }
     const x0 = xs[0], x1 = xs[xs.length - 1] || 1;
     const X = (x) => padL + ((x - x0) / (x1 - x0 || 1)) * iw;
     const Y = (v) => (opts.invert ? padT + ((v - lo) / (hi - lo)) * ih : padT + ih - ((v - lo) / (hi - lo)) * ih);
     const fmtY = opts.fmtY || ((v) => u.fmtNum(v, 0));
     const fmtX = opts.fmtX || ((v) => u.fmtNum(v, 1));
     let g = '';
-    for (let k = 0; k <= 4; k++) {
-      const v = lo + ((hi - lo) / 4) * k;
+    for (let k = 0; k <= lines; k++) {
+      const v = lo + ((hi - lo) / lines) * k;
       g += `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}"/>`;
       g += `<text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtY(v)}</text>`;
     }

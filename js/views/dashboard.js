@@ -76,7 +76,7 @@
 
     root.innerHTML = `
       <div class="page-header">
-        <div><h1>${hello}</h1><div class="sub">${u.fmtDate(today, 'long')}${todayW ? ` · Today: ${App.ui.typeTag(todayW.workout.type)} ${todayW.workout.distance ? u.fmtDist(todayW.workout.distance) : ''}` : ''}</div></div>
+        <div><h1>${hello}</h1><div class="sub">${u.fmtDate(today, 'long')}${todayW ? ` · Today: ${App.ui.typeTag(todayW.workout.type)} ${todayW.workout.distance ? u.fmtDist(todayW.workout.distance) : ''}${App.plan.whenWhere(todayW.workout) ? ` · ${u.esc(App.plan.whenWhere(todayW.workout))}` : ''}` : ''}</div></div>
         <div class="actions">
           <button class="btn" id="manual">Add run</button>
           <button class="btn primary" id="sync">Import runs</button>
@@ -94,7 +94,7 @@
       </div>
 
       <div class="card">
-        <div class="card-header"><h2>This week</h2>${p ? `<a class="hint" href="#/plan">${u.esc(p.name)} →</a>` : '<a class="hint" href="#/plan">Build a training plan →</a>'}</div>
+        <div class="card-header"><h2>This week</h2>${p ? `<a class="hint" href="#/week">Full week, times &amp; places →</a>` : '<a class="hint" href="#/plan">Build a training plan →</a>'}</div>
         <div class="week-strip">${days}</div>
       </div>
 
