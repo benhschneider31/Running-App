@@ -72,7 +72,9 @@
     setupDrop();
     window.addEventListener('hashchange', render);
     await App.backup.init();
-    render();
+    await render();
+    App.importers.autoSync();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) App.importers.autoSync(); });
   }
   start();
 })(window.App);
