@@ -16,6 +16,7 @@ Then open http://localhost:5500.
 ## Features
 
 - **COROS sync**: **Import runs** takes a whole folder (e.g. `coros-exports/`) or any number of files: `.fit`, `.tcx`, `.gpx`, or a `.zip` of them. You can also drag files or a folder onto the page. Duplicates are skipped. In Chrome/Edge, pick your exports folder once and press **Sync** to pull in new files.
+- **Automatic COROS download**: `tools/coros_sync.py` signs in to COROS and saves new runs as FIT files in `coros-exports/`. With the sync folder set to `coros-exports`, Running HQ imports them by itself when you open it. See [Download runs from COROS automatically](#download-runs-from-coros-automatically).
 - **Runs**: per-run splits, laps, route map, pace/HR/elevation/cadence charts, heart-rate zones, best efforts, training load (TRIMP), efficiency factor, aerobic decoupling, VDOT. Manual entry for runs without a file.
 - **Performance**: fitness/fatigue/form (CTL/ATL/TSB), acute:chronic ratio, VO2max estimate (VDOT), race predictions, training paces, personal records, VDOT and efficiency trends, intensity distribution.
 - **Mileage**: weekly/monthly/yearly totals, weekly goal, planned vs. actual.
@@ -23,6 +24,23 @@ Then open http://localhost:5500.
 - **Training plan**: choose the number of weeks and the start date (or work back from a race), set a run for each day of the week, then edit any day, label phases, copy weeks, and track completion. **Download plan** saves a plan anywhere you choose, as a plan file (re-import with **Import plan**) or a spreadsheet (.csv).
 - **Shoes**: mileage per pair, retirement limit and warnings, default shoe for new runs, bulk-assign past runs.
 - **Races**: upcoming races in date order, A/B priority with filters, season timeline, goal time and pace, predicted time, goal checklists, results.
+
+## Download runs from COROS automatically
+
+Needs Python 3.8 or newer (no packages to install). From the repo folder:
+
+```powershell
+python tools/coros_sync.py --setup              # sign in once: email, password, region (us/eu/cn)
+python tools/coros_sync.py --days 365           # first time: fetch the last year of runs
+python tools/coros_sync.py --install-schedule   # check for new runs every hour (Windows Task Scheduler)
+```
+
+Then in Running HQ, open **Sync & settings → Choose folder**, pick `coros-exports`, and choose **Allow on every visit** when Chrome or Edge asks. From then on, new runs show up whenever you open the app.
+
+- It downloads runs only (outdoor, treadmill, trail, track). Answer **n** to "runs only?" during setup to get every sport.
+- Your password isn't saved. `coros-sync.json` (git-ignored) keeps the MD5 hash the COROS login uses, which still signs in to your account, so keep that file private.
+- It uses the unofficial API behind the COROS Training Hub website, which COROS could change at any time. Each run's result is logged in `coros-exports/coros-sync.log`.
+- `--every 3` with `--install-schedule` checks every 3 hours instead. `--remove-schedule` turns it off.
 
 ## Your data
 
