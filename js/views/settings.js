@@ -60,7 +60,7 @@
 
       <div class="card" id="safety">
         <div class="card-header"><h2>Keep your data safe</h2></div>
-        <p>Running HQ saves to this browser every time you change something. These two layers keep your plans and runs from being lost:</p>
+        <p>Running HQ saves to this browser every time you change something. These layers keep your plans and runs from being lost:</p>
         <div class="grid cols-2 mt-12">
           <div class="safe-box">
             <h3>Automatic backup file ${backupPill()}</h3>
@@ -77,6 +77,10 @@
             <p class="hint">Clearing your browser's site data still erases Running HQ. That's what the backup file is for.</p>
           </div>
         </div>
+        <div class="safe-box mt-12" id="cloud">
+          <h3>Cloud backup ${cloudPill()}</h3>
+          ${cloudBody()}
+        </div>
         <h3 class="mt-16">Manual backup</h3>
         <p class="hint" style="margin:2px 0 10px">A full backup also includes the per-second data behind each run's charts and splits. Use it to move Running HQ to another browser or computer.</p>
         <div class="row">
@@ -86,6 +90,59 @@
           <button class="btn danger" id="wipe">Delete all data</button>
         </div>
       </div>`;
+
+    function cloudPill() {
+      const st = App.cloud.status.state;
+      if (!App.cloud.connected) return '<span class="pill muted">Off</span>';
+      return { ok: '<span class="pill good">On</span>', busy: '<span class="pill good">Saving…</span>', conflict: '<span class="pill warn">Paused</span>', error: '<span class="pill bad">Failed</span>' }[st] || '';
+    }
+    function cloudBody() {
+      if (!App.cloud.connected) {
+        return `<p class="small">Saves everything, including per-second run data, to a <b>private GitHub repository</b> after every change. Any browser, computer or phone can then load it, and the repo keeps a history of every backup.</p>
+          <div class="row"><button class="btn small primary" id="cl-connect">Set up cloud backup</button><button class="btn small ghost" id="cl-load">Load from cloud</button></div>`;
+      }
+      const lb = App.cloud.lastBackup;
+      const last = lb ? `${u.fmtDate(lb, 'medium')} at ${u.fmtDate(lb, 'time')}` : 'not yet';
+      return `<p class="small">Saving to <a href="${u.esc(App.cloud.repoUrl)}" target="_blank" rel="noopener"><b>${u.esc(App.cloud.repoName)}</b></a> · last backup ${last}</p>
+        <div class="row"><button class="btn small" id="cl-now">Back up now</button><button class="btn small ghost" id="cl-restore">Load cloud copy</button><button class="btn small ghost danger" id="cl-off">Disconnect</button></div>
+        <p class="hint">Disconnecting only stops backups from this browser. Your repo and its history are kept.</p>`;
+    }
+    function cloudDialog(mode) {
+      const prev = { owner: '', repo: 'running-hq-data' };
+      App.ui.modal({
+        title: mode === 'load' ? 'Load from cloud' : 'Set up cloud backup',
+        submitLabel: mode === 'load' ? 'Load my data' : 'Connect',
+        body: `
+          <ol class="small" style="margin:0 0 12px 18px;line-height:1.6">
+            <li><a href="https://github.com/new?name=running-hq-data&visibility=private&description=Running%20HQ%20backups" target="_blank" rel="noopener">Create a private repository</a> named <b>running-hq-data</b> (skip if you already have it).</li>
+            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>: under <b>Repository access</b> choose <b>Only select repositories</b> → running-hq-data, and under <b>Permissions</b> set <b>Contents</b> to <b>Read and write</b>. Pick a long expiration.</li>
+            <li>Paste it below. It's kept only in this browser.</li>
+          </ol>
+          <div class="form-grid">
+            ${App.ui.field('GitHub user name', `<input name="owner" required value="${u.esc(prev.owner)}" placeholder="your-github-name" autocomplete="username">`)}
+            ${App.ui.field('Repository', `<input name="repo" required value="${u.esc(prev.repo)}">`)}
+            ${App.ui.field('Access token', `<input name="token" type="password" required placeholder="github_pat_…" autocomplete="off">`, 'full')}
+          </div>`,
+        onSubmit: async (fd) => {
+          App.ui.toast('Connecting to GitHub…');
+          const res = await App.cloud.connect(
+            { owner: fd.get('owner'), repo: fd.get('repo'), token: fd.get('token') },
+            async (existing) => {
+              const when = existing.exportedAt ? `${u.fmtDate(existing.exportedAt, 'medium')} ${u.fmtDate(existing.exportedAt, 'time')}` : 'an earlier date';
+              const here = App.backup.isEmpty({ ...App.state });
+              if (mode === 'load' || here) {
+                return App.ui.confirm(`The repo has a backup from ${when} (${App.backup.describe(existing)}).\n\nLoad it into this browser now?${here ? '' : ' This replaces what is here.'}`) ? 'restore' : 'cancel';
+              }
+              if (App.ui.confirm(`The repo already has a backup from ${when} (${App.backup.describe(existing)}).\n\nOK: load that backup into this browser (replaces what is here).\nCancel: choose whether to overwrite it instead.`)) return 'restore';
+              return App.ui.confirm(`Overwrite the cloud backup with this browser's data (${App.backup.describe(App.state)})? The older version stays in the repo history.`) ? 'replace' : 'cancel';
+            },
+          );
+          if (res === 'cancelled') return false;
+          App.ui.toast(res === 'restored' ? 'Loaded your cloud backup. Backups will keep going there.' : 'Cloud backup is on');
+          App.refresh();
+        },
+      });
+    }
 
     function backupPill() {
       if (!App.backup.canAuto()) return '<span class="pill muted">Not available</span>';
@@ -114,6 +171,15 @@
     on('#bk-now', async () => { if (await App.backup.write()) App.ui.toast('Backed up'); else if (App.backup.status.state === 'ok') App.ui.toast('Nothing to back up yet'); });
     on('#bk-resume', () => App.backup.resume());
     on('#bk-off', async () => { if (App.ui.confirm('Stop automatic backups? Your existing backup file is kept.')) await App.backup.turnOff(); });
+    root.querySelector('#cl-connect')?.addEventListener('click', () => cloudDialog('setup'));
+    root.querySelector('#cl-load')?.addEventListener('click', () => cloudDialog('load'));
+    on('#cl-now', async () => { if (await App.cloud.write({ force: true })) App.ui.toast('Backed up to the cloud'); });
+    on('#cl-restore', async () => {
+      if (!App.ui.confirm('Replace everything in this browser with the cloud backup?')) return;
+      await App.cloud.restore((d, n) => App.ui.toast(`Loading run data… ${d} of ${n}`));
+      App.ui.toast('Loaded your cloud backup');
+    });
+    on('#cl-off', async () => { if (App.ui.confirm('Stop cloud backups from this browser? Your repo and its history are kept.')) await App.cloud.disconnect(); });
     on('#persist', async () => { App.ui.toast((await App.backup.requestPersist()) ? 'Storage is now protected' : 'Your browser hasn’t granted it yet'); });
 
     root.querySelector('#pick').onclick = async () => App.ui.importBatch(await App.ui.pickFiles(App.importers.ACCEPT));
@@ -169,9 +235,11 @@
       } catch (e) { App.ui.toast(e.message); }
     };
     root.querySelector('#wipe').onclick = async () => {
-      if (!App.ui.confirm('Delete ALL runs, plans, races, shoes and settings from this browser? This cannot be undone. Your automatic backup file (if you set one up) is kept but no longer updated.')) return;
+      if (!App.ui.confirm('Delete ALL runs, plans, races, shoes and settings from this browser? This cannot be undone. Your automatic backup file and cloud backup (if you set them up) are kept but no longer updated from this browser.')) return;
       await App.store.clearAll();
       await App.backup.load();
+      await App.cloud.load();
+      App.cloud.updateBanner();
       App.ui.toast('All data deleted');
       App.refresh();
     };

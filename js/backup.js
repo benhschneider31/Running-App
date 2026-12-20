@@ -154,7 +154,7 @@
       html = `<span>Automatic backup is paused. Your browser needs your OK again after a restart.</span><button class="btn small primary" data-banner="resume">Resume backups</button>`;
     } else if (handle && status.state === 'error') {
       html = `<span>The last automatic backup failed${status.error ? `: ${u.esc(status.error)}` : ''}.</span><button class="btn small primary" data-banner="resume">Try again</button>`;
-    } else if (!handle && canAuto() && !nudgeDismissed && !isEmpty(snapshot())) {
+    } else if (!handle && canAuto() && !nudgeDismissed && !(App.cloud && App.cloud.connected) && !isEmpty(snapshot())) {
       html = `<span>Your plans and runs are only stored in this browser. Turn on automatic backup to also keep them in a file.</span>
         <a class="btn small primary" href="#/settings" data-banner="setup">Set up backup</a><button class="btn small ghost" data-banner="dismiss">Not now</button>`;
     }
