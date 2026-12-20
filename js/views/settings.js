@@ -27,9 +27,9 @@
             <div class="row">
               <button class="btn ${dir ? '' : 'primary'}" id="choose">${dir ? 'Change folder' : 'Choose folder'}</button>
               ${dir ? `<button class="btn primary" id="sync">Sync now</button><span class="muted small">Folder: <b>${u.esc(dir.name)}</b>${lastSync ? ` · last sync ${u.fmtDate(lastSync, 'short')} ${u.fmtDate(lastSync, 'time')}` : ''}</span>` : ''}
-            </div>` : `<p class="hint mt-8">Folder sync needs Chrome or Edge. In this browser, use the import button or drag files onto the page.</p>`}
+            </div>` : `<p class="hint mt-8">Folder sync needs Chrome or Edge on a computer. Here, use <b>choose files</b> below<span class="only-desktop"> or drag files onto the page</span>.</p>`}
           <h3 class="mt-16">Import files</h3>
-          <div class="drop-area mt-8" id="drop"><strong>Drop files or a folder here</strong>, or <button class="link-btn" id="pick-folder">choose a folder</button> or <button class="link-btn" id="pick">choose files</button><div class="hint">.fit, .tcx, .gpx, .zip · runs already in your log are skipped</div></div>
+          <div class="drop-area mt-8" id="drop"><span class="only-desktop"><strong>Drop files or a folder here</strong>, or <button class="link-btn" id="pick-folder">choose a folder</button> or </span><button class="link-btn" id="pick">choose files</button><div class="hint">.fit, .tcx, .gpx, .zip · runs already in your log are skipped</div></div>
           <div class="callout mt-16"><b>Getting files out of COROS</b>
             <ol>
               <li>On a computer, sign in to the <b>COROS Training Hub</b> website and open <b>Activities</b>.</li>
@@ -57,6 +57,8 @@
           <div class="table-wrap mt-8"><table class="data"><tbody>${App.metrics.zones().map((z, i) => `<tr><td><span class="z${i + 1}" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px"></span>${z.name}</td><td class="num">${z.lo}–${z.hi} bpm</td></tr>`).join('')}</tbody></table></div>
         </div>
       </div>
+
+      ${phoneCard()}
 
       <div class="card" id="safety">
         <div class="card-header"><h2>Keep your data safe</h2></div>
@@ -87,6 +89,24 @@
         </div>
       </div>`;
 
+    function phoneCard() {
+      const P = App.pwa;
+      const installed = P.isStandalone();
+      const steps = P.isIOS
+        ? `<ol><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li><li>Open Running HQ from its new icon.</li></ol>`
+        : P.isAndroid
+          ? `<ol><li>Open this page in <b>Chrome</b>.</li><li>Tap <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>`
+          : `<ol><li>On your phone, open this page's web address (it must start with <b>https://</b>).</li><li><b>iPhone:</b> in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. <b>Android:</b> in Chrome, tap <b>⋮</b> → <b>Install app</b>.</li></ol>`;
+      return `<div class="card mt-16" id="install">
+        <div class="card-header"><h2>Use it on your phone</h2>${installed ? '<span class="pill good">Installed</span>' : ''}</div>
+        ${installed
+          ? `<p>You're using the installed app. It opens from your home screen and works without a connection.</p>`
+          : `<p>Running HQ can live on your home screen like an app and works without a connection.</p>
+             ${P.canPrompt() ? `<div class="row mt-12"><button class="btn primary" id="install-btn">Install Running HQ</button></div>` : `<div class="callout mt-12">${steps}</div>`}`}
+        <p class="hint mt-12"><b>Each device keeps its own data.</b> Runs and plans on your computer don't appear on your phone by themselves${P.isIOS ? ', and on iPhone the home-screen app and Safari keep separate copies too' : ''}. To copy everything across, use <b>Download full backup</b> on one device and <b>Restore from backup</b> on the other.</p>
+      </div>`;
+    }
+
     function backupPill() {
       if (!App.backup.canAuto()) return '<span class="pill muted">Not available</span>';
       return { ok: '<span class="pill good">On</span>', paused: '<span class="pill warn">Paused</span>', error: '<span class="pill bad">Failed</span>', off: '<span class="pill muted">Off</span>' }[bk.state];
@@ -110,13 +130,14 @@
     }
 
     const on = (id, fn) => { const el = root.querySelector(id); if (el) el.onclick = async () => { try { await fn(el); } catch (e) { if (e.name !== 'AbortError') App.ui.toast(e.message); } App.refresh(); }; };
+    on('#install-btn', async () => { if (await App.pwa.promptInstall()) App.ui.toast('Installing Running HQ…'); });
     on('#bk-choose', () => App.backup.choose());
     on('#bk-now', async () => { if (await App.backup.write()) App.ui.toast('Backed up'); else if (App.backup.status.state === 'ok') App.ui.toast('Nothing to back up yet'); });
     on('#bk-resume', () => App.backup.resume());
     on('#bk-off', async () => { if (App.ui.confirm('Stop automatic backups? Your existing backup file is kept.')) await App.backup.turnOff(); });
     on('#persist', async () => { App.ui.toast((await App.backup.requestPersist()) ? 'Storage is now protected' : 'Your browser hasn’t granted it yet'); });
 
-    root.querySelector('#pick').onclick = async () => App.ui.importBatch(await App.ui.pickFiles(App.importers.ACCEPT));
+    root.querySelector('#pick').onclick = async () => App.ui.importBatch(await App.ui.pickFiles(App.pwa.importAccept()));
     root.querySelector('#pick-folder').onclick = async () => App.ui.importBatch(await App.ui.pickFolder());
     const choose = root.querySelector('#choose');
     if (choose) choose.onclick = async () => {

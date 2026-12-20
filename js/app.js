@@ -25,7 +25,9 @@
       const m = path.match(re);
       if (m) { view = v; nav = n; params = m.slice(1); break; }
     }
-    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === nav));
+    document.querySelectorAll('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === nav));
+    const more = document.getElementById('more-btn');
+    if (more) more.classList.toggle('active', !!document.querySelector(`#more-sheet [data-route="${nav}"]`));
     const root = document.getElementById('view');
     const scroll = path === lastPath ? window.scrollY : 0;
     try {

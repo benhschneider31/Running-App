@@ -7,19 +7,19 @@
   /* ---------- shared runs table ---------- */
   App.views.runsTable = function (runs, { hideShoe = false } = {}) {
     return `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Date</th><th>Name</th><th class="num">Distance</th><th class="num">Time</th><th class="num">Pace</th><th class="num">Avg HR</th><th class="num">Climb</th><th class="num" title="Training load (TRIMP)">Load</th>${hideShoe ? '' : '<th>Shoe</th>'}</tr></thead>
+      <thead><tr><th>Date</th><th class="hide-sm">Name</th><th class="num">Distance</th><th class="num">Time</th><th class="num">Pace</th><th class="num hide-sm">Avg HR</th><th class="num hide-sm">Climb</th><th class="num hide-sm" title="Training load (TRIMP)">Load</th>${hideShoe ? '' : '<th class="hide-sm">Shoe</th>'}</tr></thead>
       <tbody>${runs.map((r) => {
         const shoe = !hideShoe && r.shoeId ? App.state.shoes.find((s) => s.id === r.shoeId) : null;
         return `<tr class="clickable" data-run="${r.id}">
-          <td>${u.fmtDate(r.startTime, 'weekday')}<span class="muted small"> ${new Date(r.startTime).getFullYear() !== new Date().getFullYear() ? new Date(r.startTime).getFullYear() : ''}</span></td>
-          <td class="wrap"><b>${u.esc(r.name)}</b>${r.sport !== 'run' ? ` <span class="tag">${u.esc(r.sport)}</span>` : ''}</td>
+          <td><b class="show-sm">${u.esc(r.name)}</b>${u.fmtDate(r.startTime, 'weekday')}<span class="muted small"> ${new Date(r.startTime).getFullYear() !== new Date().getFullYear() ? new Date(r.startTime).getFullYear() : ''}</span></td>
+          <td class="wrap hide-sm"><b>${u.esc(r.name)}</b>${r.sport !== 'run' ? ` <span class="tag">${u.esc(r.sport)}</span>` : ''}</td>
           <td class="num">${u.fmtDist(r.distance, 2)}</td>
           <td class="num">${u.fmtDuration(r.duration)}</td>
           <td class="num">${r.sport === 'run' ? u.fmtPace(r.distance, r.duration) : '–'}</td>
-          <td class="num">${r.avgHr || '–'}</td>
-          <td class="num">${u.fmtElev(r.ascent)}</td>
-          <td class="num">${r.load ?? '–'}</td>
-          ${hideShoe ? '' : `<td>${shoe ? u.esc(App.shoes.label(shoe)) : '<span class="muted">–</span>'}</td>`}
+          <td class="num hide-sm">${r.avgHr || '–'}</td>
+          <td class="num hide-sm">${u.fmtElev(r.ascent)}</td>
+          <td class="num hide-sm">${r.load ?? '–'}</td>
+          ${hideShoe ? '' : `<td class="hide-sm">${shoe ? u.esc(App.shoes.label(shoe)) : '<span class="muted">–</span>'}</td>`}
         </tr>`;
       }).join('')}</tbody></table></div>`;
   };
@@ -87,7 +87,7 @@
       </div>
       ${!all.length ? `<div class="card"><div class="drop-area" id="drop-area">
           <h2 style="color:var(--text)">Bring in your COROS runs</h2>
-          <p class="mt-8">Use <strong>Import runs</strong> to bring in a whole folder of <strong>.fit</strong> files (like your <strong>coros-exports</strong> folder) or pick files, or drag files or a folder anywhere on this page.<br>GPX, TCX and .zip files work too.</p>
+          <p class="mt-8">Use <strong>Import runs</strong> to bring in a whole folder of <strong>.fit</strong> files (like your <strong>coros-exports</strong> folder) or pick files<span class="only-desktop">, or drag files or a folder anywhere on this page</span>.<br>GPX, TCX and .zip files work too.</p>
           <p class="mt-8"><a href="#/settings">How to export from COROS →</a></p>
         </div></div>` : `
       <div class="card">

@@ -13,6 +13,19 @@ python -m http.server 5500
 
 Then open http://localhost:5500.
 
+## Put it on your phone
+
+Running HQ is an installable web app: it gets a home-screen icon, opens full screen, and works with no connection once it has loaded.
+
+1. Host it on an **https://** address. The simplest is GitHub Pages: in the repo's **Settings → Pages**, deploy from the `main` branch, `/ (root)`. The app then lives at `https://<user>.github.io/Running-App/`.
+2. Open that address on your phone. **iPhone:** in Safari, tap **Share → Add to Home Screen**. **Android:** in Chrome, tap **⋮ → Install app** (or use the **Install** button in **Sync & settings**).
+
+**Each device keeps its own data.** Nothing syncs between your computer and your phone (on iPhone, the home-screen app and Safari keep separate copies too). Use **Download full backup** on one device and **Restore from backup** on the other to copy everything across.
+
+On a phone, import runs with **Import runs → Choose files** (for example .fit files saved to the Files app). Folder sync and the automatic backup file need Chrome or Edge on a computer.
+
+Offline support comes from `sw.js`: it always fetches the latest files when online and falls back to the last saved copy when offline. If you add a new script or page file, add it to the `SHELL` list in `sw.js` too.
+
 ## Features
 
 - **COROS sync**: **Import runs** takes a whole folder (e.g. `coros-exports/`) or any number of files: `.fit`, `.tcx`, `.gpx`, or a `.zip` of them. You can also drag files or a folder onto the page. Duplicates are skipped. In Chrome/Edge, pick your exports folder once and press **Sync** to pull in new files.
@@ -40,3 +53,4 @@ COROS FIT files downloaded for you go in `coros-exports/`, which is git-ignored.
 - `js/metrics.js`: zones, TRIMP, CTL/ATL/TSB, splits, best efforts, VDOT
 - `js/charts.js`: SVG charts · `js/db.js`: IndexedDB storage
 - `js/views/*`: one file per page · `js/app.js`: routing
+- `js/pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`: installable app and offline support

@@ -88,14 +88,52 @@ p { margin: 0; }
 .safe-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .safe-box h3 { display: flex; align-items: center; gap: 8px; }
 
+/* Phone & small tablet: the sidebar becomes a bottom tab bar with a "More" sheet. */
+.tabbar, .more-sheet { display: none; }
 @media (max-width: 860px) {
-  .app { flex-direction: column; }
-  .sidebar { width: auto; height: auto; position: sticky; z-index: 5; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--border); }
-  .brand { padding: 2px 4px 10px; }
-  #nav { flex-direction: row; overflow-x: auto; gap: 4px; }
-  #nav a { white-space: nowrap; padding: 6px 10px; }
-  .main { padding: 20px 16px 48px; }
+  .sidebar { display: none; }
+  .main { padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+  .tabbar a, .tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 54px; border: 0; background: none; font: inherit; font-size: 11px; font-weight: 600;
+    color: var(--muted); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar circle { fill: currentColor; stroke: none; }
+  .tabbar .active { color: var(--accent); }
+  .more-sheet:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 35; }
+  .more-backdrop { position: absolute; inset: 0; background: rgba(15, 17, 21, .35); }
+  .more-panel {
+    position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(66px + env(safe-area-inset-bottom));
+    min-width: 220px; display: flex; flex-direction: column; padding: 6px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.2);
+  }
+  .more-panel a { padding: 12px 14px; border-radius: 9px; text-decoration: none; font-weight: 560; font-size: 15px; }
+  .more-panel a.active { background: var(--accent-soft); color: var(--accent); }
+  body #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .chart-tip { white-space: normal; max-width: 70vw; }
 }
+
+/* Touch screens: bigger targets, and 16px inputs so iOS doesn't zoom in on focus. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+  .btn { height: 40px; }
+  .btn.small { height: 34px; }
+  .icon-btn { padding: 6px 10px; }
+  .only-desktop { display: none !important; }
+}
+table.data .show-sm { display: none; }
+@media (max-width: 600px) { table.data .hide-sm { display: none; } table.data .show-sm { display: block; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; } }
+@media (pointer: fine) { .only-touch { display: none !important; } }
+
 
 /* Page header */
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
