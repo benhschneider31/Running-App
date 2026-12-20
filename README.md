@@ -48,7 +48,12 @@ Data lives in the browser you use, per site address (`file://` and `http://local
 
 - **Automatic backup file** (Chrome/Edge): pick a file once; it's rewritten after every change. It holds plans, races, shoes, settings and run summaries, but not per-second run data. After restoring from it, re-import your FIT files to bring back charts and splits (existing runs keep your names, shoes and notes).
 - **Protected storage**: the app asks the browser not to clear its data when disk space runs low.
+- **Cloud backup** (any browser): connects to a **private** GitHub repository you own (e.g. `running-hq-data`) with a fine-grained token limited to that repo's Contents. After every change it commits `backup.json` (everything but per-second data) and `streams/YYYY-MM.json` (per-second data, one file per month), so the repo keeps a history of every backup. **Load from cloud** brings everything, charts included, into another browser or device. If another device backed up since this one last did, backups pause and the app asks which copy to keep.
 - **Download full backup / Restore**: everything, including per-second data, for moving to another browser or computer.
+
+## Use it anywhere (GitHub Pages)
+
+Turn on **Settings → Pages → Deploy from a branch → `main` / root** in this repo, and Running HQ is served at `https://<your-user>.github.io/Running-App/`. Only the app code is public; your data stays in the browser and your private data repo. Each site address has its own browser storage, so use **Load from cloud** the first time you open a new address.
 
 COROS FIT files downloaded for you go in `coros-exports/`, which is git-ignored.
 
@@ -68,5 +73,6 @@ They cover the training math (VDOT and race predictions against Daniels' tables,
 - `js/fit.js`: FIT decoder · `js/importers.js`: GPX/TCX/zip import and folder sync
 - `js/metrics.js`: zones, TRIMP, CTL/ATL/TSB, splits, best efforts, VDOT
 - `js/charts.js`: SVG charts · `js/db.js`: IndexedDB storage
+- `js/backup.js`: automatic backup file · `js/cloud.js`: cloud backup to a private GitHub repo
 - `js/views/*`: one file per page · `js/app.js`: routing
 - `test/*.test.js`: tests · `test/helpers/`: loads the app scripts in Node, writes FIT test files
