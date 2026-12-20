@@ -23,7 +23,7 @@
           <p>COROS doesn't offer a public connection for personal apps, so Running HQ reads the activity files COROS exports: <b>.fit</b> (best), <b>.tcx</b> or <b>.gpx</b>, one at a time or as a <b>.zip</b>. Runs you've already imported are skipped automatically.</p>
           ${canFolder ? `
             <h3 class="mt-16">One-click folder sync</h3>
-            <p class="hint" style="margin:4px 0 10px">Pick the folder where you save COROS exports (e.g. Downloads). <b>Sync</b> then imports any new files in it.</p>
+            <p class="hint" style="margin:4px 0 10px">Pick the folder where you save COROS exports (e.g. Downloads). <b>Sync</b> then imports any new files in it. Once your browser lets the app read the folder on every visit, new files are imported by themselves when you open the app.</p>
             <div class="row">
               <button class="btn ${dir ? '' : 'primary'}" id="choose">${dir ? 'Change folder' : 'Choose folder'}</button>
               ${dir ? `<button class="btn primary" id="sync">Sync now</button><span class="muted small">Folder: <b>${u.esc(dir.name)}</b>${lastSync ? ` · last sync ${u.fmtDate(lastSync, 'short')} ${u.fmtDate(lastSync, 'time')}` : ''}</span>` : ''}
