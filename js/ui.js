@@ -104,17 +104,17 @@
       ui.modal({
         title: 'Import runs',
         body: `<div class="list">
-            <div class="list-item"><div class="li-main"><div class="li-title">A whole folder</div>
+            <div class="list-item only-desktop"><div class="li-main"><div class="li-title">A whole folder</div>
               <div class="li-sub">Imports every .fit, .tcx, .gpx and .zip file in a folder and its subfolders, like your <b>coros-exports</b> folder.</div></div>
               <button type="button" class="btn primary" data-pick="folder">Choose folder…</button></div>
             <div class="list-item"><div class="li-main"><div class="li-title">Files</div>
-              <div class="li-sub">One or more files. In the file window, press <span class="kbd">Ctrl</span>+<span class="kbd">A</span> to select them all, or hold <span class="kbd">Ctrl</span> and click.</div></div>
+              <div class="li-sub"><span class="only-desktop">One or more files. In the file window, press <span class="kbd">Ctrl</span>+<span class="kbd">A</span> to select them all, or hold <span class="kbd">Ctrl</span> and click.</span><span class="only-touch">One or more .fit, .tcx, .gpx or .zip files, for example from the Files app or a download.</span></div></div>
               <button type="button" class="btn" data-pick="files">Choose files…</button></div>
           </div>
-          <p class="hint mt-12">You can also drag files, a .zip, or a whole folder anywhere onto Running HQ. Runs already in your log are skipped.</p>`,
+          <p class="hint mt-12 only-desktop">You can also drag files, a .zip, or a whole folder anywhere onto Running HQ. Runs already in your log are skipped.</p>`,
         onOpen(form) {
           form.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
-            const pick = b.dataset.pick === 'folder' ? ui.pickFolder() : ui.pickFiles(App.importers.ACCEPT);
+            const pick = b.dataset.pick === 'folder' ? ui.pickFolder() : ui.pickFiles(App.pwa.importAccept());
             document.getElementById('modal').close();
             const files = await pick;
             if (files.length) await ui.importBatch(files);

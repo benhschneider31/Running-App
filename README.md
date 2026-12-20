@@ -13,6 +13,19 @@ python -m http.server 5500
 
 Then open http://localhost:5500.
 
+## Put it on your phone
+
+Running HQ is an installable web app: it gets a home-screen icon, opens full screen, and works with no connection once it has loaded.
+
+1. Host it on an **https://** address. The simplest is GitHub Pages: in the repo's **Settings → Pages**, deploy from the `main` branch, `/ (root)`. The app then lives at `https://<user>.github.io/Running-App/`.
+2. Open that address on your phone. **iPhone:** in Safari, tap **Share → Add to Home Screen**. **Android:** in Chrome, tap **⋮ → Install app** (or use the **Install** button in **Sync & settings**).
+
+**Each device keeps its own data.** Your computer and phone don't share data on their own (on iPhone, the home-screen app and Safari keep separate copies too). To have the same data on both, turn on **Cloud backup** and use **Load from cloud** on the other device, or use **Download full backup** and **Restore from backup**.
+
+On a phone, import runs with **Import runs → Choose files** (for example .fit files saved to the Files app). Folder sync and the automatic backup file need Chrome or Edge on a computer.
+
+Offline support comes from `sw.js`: it always fetches the latest files when online and falls back to the last saved copy when offline. If you add a new script or page file, add it to the `SHELL` list in `sw.js` too.
+
 ## Features
 
 - **COROS sync**: **Import runs** takes a whole folder (e.g. `coros-exports/`) or any number of files: `.fit`, `.tcx`, `.gpx`, or a `.zip` of them. You can also drag files or a folder onto the page. Duplicates are skipped. In Chrome/Edge, pick your exports folder once and press **Sync** to pull in new files.
@@ -76,3 +89,4 @@ They cover the training math (VDOT and race predictions against Daniels' tables,
 - `js/backup.js`: automatic backup file · `js/cloud.js`: cloud backup to a private GitHub repo
 - `js/views/*`: one file per page · `js/app.js`: routing
 - `test/*.test.js`: tests · `test/helpers/`: loads the app scripts in Node, writes FIT test files
+- `js/pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`: installable app and offline support
