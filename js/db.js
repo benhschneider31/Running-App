@@ -3,7 +3,7 @@
 (function (App) {
   const DB_NAME = 'running-hq';
   const COLLECTIONS = ['activities', 'shoes', 'plans', 'races', 'settings'];
-  const KEEP_ON_RESTORE = ['backupFile', 'lastBackup', 'backupNudgeDismissed', 'syncDir', 'syncSeen', 'lastSync'];
+  const KEEP_ON_RESTORE = ['backupFile', 'lastBackup', 'backupNudgeDismissed', 'syncDir', 'syncSeen', 'lastSync', 'cloud'];
   let db;
 
   const DEFAULT_SETTINGS = {
@@ -57,6 +57,7 @@
       if (key === 'activities') sortActivities();
       await run('kv', 'readwrite', (s) => s.put(App.state[key], key));
       if (App.backup) App.backup.schedule();
+      if (App.cloud) App.cloud.schedule();
     },
     getKV: (key) => run('kv', 'readonly', (s) => s.get(key)),
     setKV: (key, value) => run('kv', 'readwrite', (s) => s.put(value, key)),
