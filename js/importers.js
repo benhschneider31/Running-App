@@ -307,10 +307,11 @@
     }
   }
 
-  async function syncFolder() {
+  async function syncFolder({ auto = false } = {}) {
     const handle = await App.store.getKV('syncDir');
     if (!handle) throw new Error('Choose a folder first');
     let perm = await handle.queryPermission({ mode: 'read' });
+    if (perm !== 'granted' && auto) return null; // asking needs a click; wait for a manual sync
     if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'read' });
     if (perm !== 'granted') throw new Error('Permission to read the folder was not given');
     const seen = new Set((await App.store.getKV('syncSeen')) || []);
@@ -323,8 +324,26 @@
     const res = fresh.length ? await importFiles(fresh, { quiet: true }) : { added: 0, dupes: 0, failed: [] };
     await App.store.setKV('syncSeen', [...seen]);
     await App.store.setKV('lastSync', new Date().toISOString());
+    if (auto && !res.added) return res; // stay quiet when nothing new turned up
     App.ui.toast(fresh.length ? `Sync done: ${res.added} new ${res.added === 1 ? 'run' : 'runs'}${res.failed.length ? `, ${res.failed.length} couldn't be read` : ''}` : 'Sync done: no new files');
     return res;
+  }
+
+  /**
+   * Sync the chosen folder without a click when the browser already allows it
+   * (Chrome/Edge keep the permission after "Allow on every visit"). Runs at
+   * start-up and when the tab comes back into view, at most every 2 minutes.
+   */
+  let autoBusy = false, autoLast = 0;
+  async function autoSync() {
+    if (autoBusy || !canSyncFolder() || Date.now() - autoLast < 120000) return;
+    autoBusy = true; autoLast = Date.now();
+    try {
+      const res = await syncFolder({ auto: true });
+      if (res && res.added) App.refresh();
+    } catch (e) {
+      if (e.message !== 'Choose a folder first') console.warn('Auto-sync:', e);
+    } finally { autoBusy = false; }
   }
 
   /* ---------- drag & drop of files and folders ---------- */
@@ -361,7 +380,7 @@
   }
 
   App.importers = {
-    importFiles, build, parseBuffer, expand, haversine, canSyncFolder, chooseSyncFolder, syncFolder, droppedFiles,
+    importFiles, build, parseBuffer, expand, haversine, canSyncFolder, chooseSyncFolder, syncFolder, autoSync, droppedFiles,
     isImportable: (name) => EXT.test(name),
     ACCEPT: '.fit,.gpx,.tcx,.zip,.gz',
   };
