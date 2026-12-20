@@ -1,0 +1,14 @@
+{
+  "name": "running-hq",
+  "private": true,
+  "description": "Running HQ: personal running app (static, no build). This file only exists for the tests.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.12"
+  }
+}

@@ -1,1 +1,3 @@
 coros-exports/
+node_modules/
+coros-sync.json

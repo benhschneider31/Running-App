@@ -6,7 +6,7 @@ const CACHE = 'running-hq-v1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/util.js', 'js/db.js', 'js/fit.js', 'js/importers.js', 'js/metrics.js', 'js/charts.js',
-  'js/ui.js', 'js/backup.js', 'js/pwa.js', 'js/app.js',
+  'js/ui.js', 'js/backup.js', 'js/cloud.js', 'js/pwa.js', 'js/app.js',
   'js/views/dashboard.js', 'js/views/week.js', 'js/views/runs.js', 'js/views/mileage.js',
   'js/views/performance.js', 'js/views/plan.js', 'js/views/races.js', 'js/views/shoes.js', 'js/views/settings.js',
   'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',

@@ -37,6 +37,7 @@
       root.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted mt-8">${App.util.esc(e.message)}</p></div>`;
     }
     if (App.backup) App.backup.updateBanner();
+    if (App.cloud) App.cloud.updateBanner();
     window.scrollTo(0, scroll);
     lastPath = path;
   }
@@ -74,7 +75,10 @@
     setupDrop();
     window.addEventListener('hashchange', render);
     await App.backup.init();
-    render();
+    await App.cloud.init();
+    await render();
+    App.importers.autoSync();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) App.importers.autoSync(); });
   }
   start();
 })(window.App);
